@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Nutrition Timer</string>
+    <string name="extension_name">Nutrition Timer</string>
+    <string name="nutrition_countdown">Nutrition Countdown</string>
+    <string name="nutrition_countdown_desc">Countdown timer until next nutrition intake, adapts based on power zones</string>
+    <string name="nutrition_setup">Nutrition Setup</string>
+    <string name="ride_summary">Ride Summary</string>
+
+    <!-- Config Activity -->
+    <string name="plans_title">Nutrition Plans</string>
+    <string name="create_plan">Create Plan</string>
+    <string name="plan_name_hint">Plan name</string>
+    <string name="ftp_hint">FTP (watts)</string>
+    <string name="add_item">Add Item</string>
+    <string name="save_plan">Save Plan</string>
+    <string name="activate">Activate</string>
+    <string name="delete">Delete</string>
+    <string name="no_plans">No nutrition plans yet. Create one to get started.</string>
+
+    <!-- Add Item Dialog -->
+    <string name="item_name_hint">Item name (e.g., Gel, Bar)</string>
+    <string name="interval_hint">Interval (minutes)</string>
+    <string name="category_gel">Gel</string>
+    <string name="category_drink">Drink</string>
+    <string name="category_bar">Bar</string>
+    <string name="category_custom">Custom</string>
+    <string name="cancel">Cancel</string>
+    <string name="add">Add</string>
+    <string name="ok">OK</string>
+
+    <!-- Data Field -->
+    <string name="no_items">No items</string>
+    <string name="no_plan">No plan</string>
+
+    <!-- Summary -->
+    <string name="ride_date">Ride Date</string>
+    <string name="total_items">Total Items Consumed</string>
+    <string name="export_csv">Export CSV</string>
+    <string name="no_rides">No ride logs yet.</string>
+    <string name="ride_duration">Duration</string>
+
+    <!-- Alerts -->
+    <string name="nutrition_reminder">Nutrition Reminder</string>
+    <string name="time_to_take">Time to take: %s</string>
+    <string name="done">Done</string>
+</resources>

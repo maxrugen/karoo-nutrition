@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ExtensionInfo
+    id="nutrition-timer"
+    displayName="@string/extension_name"
+    icon="@drawable/ic_nutrition"
+    scansDevices="false">
+
+    <DataType
+        typeId="nutrition-countdown"
+        displayName="@string/nutrition_countdown"
+        description="@string/nutrition_countdown_desc"
+        icon="@drawable/ic_countdown"
+        graphical="true" />
+
+</ExtensionInfo>
