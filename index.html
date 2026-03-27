@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Karoo Nutrition Timer</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Inter:wght@300;400;600;800;900&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg: #05060f;
+    --surface: rgba(255,255,255,0.03);
+    --border: rgba(255,255,255,0.06);
+    --text: #e2e8f0;
+    --text-dim: #64748b;
+    --accent: #22d3ee;
+    --accent2: #a78bfa;
+    --accent3: #f472b6;
+    --green: #4ade80;
+    --yellow: #facc15;
+    --red: #f87171;
+    --glow: 0 0 80px rgba(34,211,238,0.15);
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', -apple-system, sans-serif;
+    overflow-x: hidden;
+    line-height: 1.6;
+  }
+
+  /* ── Animated background ── */
+  .bg-grid {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+    background-size: 60px 60px;
+    mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, black 40%, transparent 100%);
+  }
+
+  .orb {
+    position: fixed; border-radius: 50%; filter: blur(120px); pointer-events: none; z-index: 0;
+    animation: orbFloat 20s ease-in-out infinite alternate;
+  }
+  .orb-1 { width: 600px; height: 600px; top: -200px; left: -100px; background: rgba(34,211,238,0.08); }
+  .orb-2 { width: 500px; height: 500px; bottom: -150px; right: -100px; background: rgba(167,139,250,0.08); animation-delay: -7s; }
+  .orb-3 { width: 400px; height: 400px; top: 40%; left: 50%; background: rgba(244,114,182,0.06); animation-delay: -13s; }
+
+  @keyframes orbFloat {
+    0% { transform: translate(0, 0) scale(1); }
+    33% { transform: translate(40px, -30px) scale(1.1); }
+    66% { transform: translate(-20px, 20px) scale(0.95); }
+    100% { transform: translate(30px, -10px) scale(1.05); }
+  }
+
+  /* ── Canvas (particles) ── */
+  #particles { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+
+  /* ── Layout ── */
+  .container { max-width: 1100px; margin: 0 auto; padding: 0 24px; position: relative; z-index: 1; }
+
+  /* ── Nav ── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    backdrop-filter: blur(20px) saturate(1.8);
+    background: rgba(5,6,15,0.7);
+    border-bottom: 1px solid var(--border);
+  }
+  nav .container {
+    display: flex; align-items: center; justify-content: space-between;
+    height: 64px;
+  }
+  .nav-logo {
+    font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: 15px;
+    color: var(--accent); letter-spacing: -0.5px;
+    display: flex; align-items: center; gap: 8px; text-decoration: none;
+  }
+  .nav-logo .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+  .nav-links { display: flex; gap: 32px; }
+  .nav-links a { color: var(--text-dim); text-decoration: none; font-size: 14px; font-weight: 400; transition: color 0.2s; }
+  .nav-links a:hover { color: var(--text); }
+
+  /* ── Hero ── */
+  .hero {
+    min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 120px 24px 80px;
+  }
+  .badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 6px 16px; border-radius: 100px;
+    background: rgba(34,211,238,0.08); border: 1px solid rgba(34,211,238,0.2);
+    font-size: 13px; color: var(--accent); font-weight: 600; margin-bottom: 32px;
+    letter-spacing: 0.5px;
+  }
+  .badge::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+
+  h1 {
+    font-size: clamp(48px, 8vw, 88px); font-weight: 900; line-height: 0.95;
+    letter-spacing: -3px; margin-bottom: 24px;
+    background: linear-gradient(135deg, #fff 0%, var(--accent) 50%, var(--accent2) 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .hero p {
+    font-size: clamp(16px, 2vw, 20px); color: var(--text-dim); max-width: 560px;
+    line-height: 1.7; margin-bottom: 48px;
+  }
+
+  .hero-buttons { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 14px 28px; border-radius: 12px; font-size: 15px; font-weight: 600;
+    text-decoration: none; transition: all 0.3s; cursor: pointer; border: none;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #0f172a; box-shadow: 0 0 40px rgba(34,211,238,0.25);
+  }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 0 60px rgba(34,211,238,0.35); }
+  .btn-ghost {
+    background: var(--surface); color: var(--text); border: 1px solid var(--border);
+  }
+  .btn-ghost:hover { background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.12); }
+
+  /* ── Countdown demo ── */
+  .countdown-demo {
+    margin-top: 64px; position: relative;
+    background: rgba(0,0,0,0.4); border: 1px solid var(--border);
+    border-radius: 24px; padding: 40px 60px;
+    box-shadow: var(--glow); backdrop-filter: blur(10px);
+  }
+  .countdown-demo .label { font-size: 12px; text-transform: uppercase; letter-spacing: 2px; color: var(--text-dim); margin-bottom: 8px; }
+  .countdown-demo .timer {
+    font-family: 'JetBrains Mono', monospace; font-size: 72px; font-weight: 700;
+    letter-spacing: -2px; line-height: 1;
+    background: linear-gradient(180deg, #fff 30%, var(--accent));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  }
+  .countdown-demo .item { font-size: 16px; color: var(--accent); margin-top: 8px; opacity: 0.8; }
+  .countdown-demo::before {
+    content: ''; position: absolute; inset: -1px; border-radius: 24px; z-index: -1;
+    background: linear-gradient(135deg, rgba(34,211,238,0.2), transparent 50%, rgba(167,139,250,0.2));
+    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    mask-composite: exclude; -webkit-mask-composite: xor; padding: 1px;
+  }
+
+  /* ── Sections ── */
+  section { padding: 100px 0; }
+  .section-label {
+    font-family: 'JetBrains Mono', monospace; font-size: 13px; text-transform: uppercase;
+    letter-spacing: 3px; color: var(--accent); margin-bottom: 16px; font-weight: 600;
+  }
+  h2 {
+    font-size: clamp(32px, 5vw, 52px); font-weight: 800; letter-spacing: -2px;
+    margin-bottom: 20px; line-height: 1.1;
+  }
+  h2 span {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  }
+  .section-desc { color: var(--text-dim); font-size: 17px; max-width: 520px; margin-bottom: 56px; }
+
+  /* ── Feature grid ── */
+  .features-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px;
+  }
+  .feature-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; padding: 32px;
+    transition: all 0.3s; position: relative; overflow: hidden;
+  }
+  .feature-card:hover {
+    border-color: rgba(34,211,238,0.15); background: rgba(255,255,255,0.05);
+    transform: translateY(-4px); box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+  }
+  .feature-icon {
+    width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center;
+    font-size: 20px; margin-bottom: 20px;
+  }
+  .feature-card h3 { font-size: 18px; font-weight: 700; margin-bottom: 8px; letter-spacing: -0.5px; }
+  .feature-card p { font-size: 14px; color: var(--text-dim); line-height: 1.6; }
+
+  .fi-1 { background: rgba(34,211,238,0.1); color: var(--accent); }
+  .fi-2 { background: rgba(167,139,250,0.1); color: var(--accent2); }
+  .fi-3 { background: rgba(250,204,21,0.1); color: var(--yellow); }
+  .fi-4 { background: rgba(74,222,128,0.1); color: var(--green); }
+  .fi-5 { background: rgba(244,114,182,0.1); color: var(--accent3); }
+  .fi-6 { background: rgba(248,113,113,0.1); color: var(--red); }
+
+  /* ── Power zones ── */
+  .zones-container { display: flex; flex-direction: column; gap: 8px; margin-top: 40px; }
+  .zone-row {
+    display: flex; align-items: center; gap: 16px;
+    padding: 12px 20px; border-radius: 12px;
+    background: var(--surface); border: 1px solid var(--border);
+    font-family: 'JetBrains Mono', monospace; font-size: 14px;
+    transition: all 0.3s;
+  }
+  .zone-row:hover { border-color: rgba(255,255,255,0.1); background: rgba(255,255,255,0.05); }
+  .zone-num { font-weight: 700; width: 28px; text-align: center; }
+  .zone-bar { height: 6px; border-radius: 3px; flex: 1; opacity: 0.7; transition: opacity 0.3s; }
+  .zone-row:hover .zone-bar { opacity: 1; }
+  .zone-label { color: var(--text-dim); min-width: 130px; }
+  .zone-adj { color: var(--text-dim); min-width: 100px; text-align: right; }
+
+  /* ── Architecture ── */
+  .arch-tree {
+    background: rgba(0,0,0,0.3); border: 1px solid var(--border);
+    border-radius: 16px; padding: 32px 40px; font-family: 'JetBrains Mono', monospace;
+    font-size: 14px; line-height: 2; overflow-x: auto;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
+  }
+  .arch-tree .cls { color: var(--accent); }
+  .arch-tree .mtd { color: var(--accent2); }
+  .arch-tree .cmt { color: var(--text-dim); }
+  .arch-tree .sym { color: var(--text-dim); }
+
+  /* ── Install ── */
+  .install-steps { display: flex; flex-direction: column; gap: 24px; }
+  .install-step {
+    display: flex; gap: 20px; padding: 24px; border-radius: 16px;
+    background: var(--surface); border: 1px solid var(--border);
+    transition: all 0.3s;
+  }
+  .install-step:hover { border-color: rgba(34,211,238,0.15); }
+  .step-num {
+    width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #0f172a; font-weight: 800; font-size: 15px; flex-shrink: 0;
+  }
+  .step-content h3 { font-size: 16px; font-weight: 700; margin-bottom: 6px; }
+  .step-content p { font-size: 14px; color: var(--text-dim); }
+  .step-content code {
+    display: inline-block; margin-top: 10px; padding: 8px 14px;
+    background: rgba(0,0,0,0.4); border-radius: 8px; border: 1px solid var(--border);
+    font-family: 'JetBrains Mono', monospace; font-size: 13px; color: var(--accent);
+    word-break: break-all;
+  }
+
+  /* ── Tech pills ── */
+  .tech-pills { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 40px; }
+  .pill {
+    padding: 10px 20px; border-radius: 100px;
+    background: var(--surface); border: 1px solid var(--border);
+    font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 600;
+    color: var(--text); transition: all 0.3s;
+  }
+  .pill:hover { border-color: rgba(34,211,238,0.3); background: rgba(34,211,238,0.05); color: var(--accent); }
+
+  /* ── Footer ── */
+  footer {
+    padding: 40px 0; border-top: 1px solid var(--border); text-align: center;
+    font-size: 14px; color: var(--text-dim);
+  }
+  footer a { color: var(--accent); text-decoration: none; }
+
+  /* ── Scroll animations ── */
+  .reveal {
+    opacity: 0; transform: translateY(30px);
+    transition: opacity 0.8s ease, transform 0.8s ease;
+  }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+
+  /* ── Responsive ── */
+  @media (max-width: 640px) {
+    .nav-links { display: none; }
+    .countdown-demo { padding: 28px 32px; }
+    .countdown-demo .timer { font-size: 48px; }
+    .zone-label, .zone-adj { font-size: 12px; min-width: auto; }
+    .arch-tree { font-size: 12px; padding: 20px; }
+    .install-step { flex-direction: column; gap: 12px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="bg-grid"></div>
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+<div class="orb orb-3"></div>
+<canvas id="particles"></canvas>
+
+<!-- Nav -->
+<nav>
+  <div class="container">
+    <a href="#" class="nav-logo"><span class="dot"></span> karoo-nutrition</a>
+    <div class="nav-links">
+      <a href="#features">Features</a>
+      <a href="#zones">Power Zones</a>
+      <a href="#architecture">Architecture</a>
+      <a href="#install">Install</a>
+    </div>
+  </div>
+</nav>
+
+<!-- Hero -->
+<section class="hero">
+  <div class="badge">Karoo 3 Extension</div>
+  <h1>Nutrition<br>Timer</h1>
+  <p>Adaptive nutrition reminders for cycling. Intervals adjust based on your power zones &mdash; ride harder, fuel smarter.</p>
+  <div class="hero-buttons">
+    <a href="https://github.com/maxrugen/karoo-nutrition" class="btn btn-primary">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
+      View on GitHub
+    </a>
+    <a href="#install" class="btn btn-ghost">Install Guide</a>
+  </div>
+  <div class="countdown-demo">
+    <div class="label">Next nutrition in</div>
+    <div class="timer" id="demo-timer">12:45</div>
+    <div class="item">&#x26A1; Gel &mdash; SiS Isotonic</div>
+  </div>
+</section>
+
+<!-- Features -->
+<section id="features">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-label">Features</div>
+      <h2>Everything you need,<br><span>nothing you don't</span></h2>
+      <p class="section-desc">Built for gravel racing and long endurance rides. Works completely offline.</p>
+    </div>
+    <div class="features-grid">
+      <div class="feature-card reveal">
+        <div class="feature-icon fi-1">&#x23F1;</div>
+        <h3>Adaptive Timing</h3>
+        <p>Intervals shorten automatically in higher power zones. Z5+ riding? You'll get reminded more often.</p>
+      </div>
+      <div class="feature-card reveal">
+        <div class="feature-icon fi-2">&#x1F4CA;</div>
+        <h3>Custom Data Field</h3>
+        <p>Large MM:SS countdown displayed directly on any Karoo data page. Glanceable at speed.</p>
+      </div>
+      <div class="feature-card reveal">
+        <div class="feature-icon fi-3">&#x1F7E1;</div>
+        <h3>Color-Coded Urgency</h3>
+        <p>White when you have time, yellow under 5 minutes, red under 2. Impossible to miss.</p>
+      </div>
+      <div class="feature-card reveal">
+        <div class="feature-icon fi-4">&#x1F514;</div>
+        <h3>In-Ride Alerts</h3>
+        <p>Native Karoo notifications with vibration haptics. No need to stare at the screen.</p>
+      </div>
+      <div class="feature-card reveal">
+        <div class="feature-icon fi-5">&#x1F4DD;</div>
+        <h3>Plan Management</h3>
+        <p>Create plans with gels, drinks, bars on customizable intervals. Switch plans per ride.</p>
+      </div>
+      <div class="feature-card reveal">
+        <div class="feature-icon fi-6">&#x1F4E4;</div>
+        <h3>Post-Ride Export</h3>
+        <p>Review consumption history and export CSV logs for analysis in your favorite spreadsheet.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Power Zones -->
+<section id="zones">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-label">Power Zones</div>
+      <h2>Fueling adapts to <span>your effort</span></h2>
+      <p class="section-desc">Based on Coggan's 7-zone model. Set your FTP once and the timer does the rest.</p>
+    </div>
+    <div class="zones-container reveal">
+      <div class="zone-row">
+        <span class="zone-num" style="color:#94a3b8">Z1</span>
+        <div class="zone-bar" style="background:linear-gradient(90deg,#94a3b8,#64748b);width:20%"></div>
+        <span class="zone-label">&lt;55% FTP &middot; Recovery</span>
+        <span class="zone-adj" style="color:#4ade80">No change</span>
+      </div>
+      <div class="zone-row">
+        <span class="zone-num" style="color:#38bdf8">Z2</span>
+        <div class="zone-bar" style="background:linear-gradient(90deg,#38bdf8,#0ea5e9);width:30%"></div>
+        <span class="zone-label">56-75% &middot; Endurance</span>
+        <span class="zone-adj" style="color:#4ade80">No change</span>
+      </div>
+      <div class="zone-row">
+        <span class="zone-num" style="color:#22d3ee">Z3</span>
+        <div class="zone-bar" style="background:linear-gradient(90deg,#22d3ee,#06b6d4);width:45%"></div>
+        <span class="zone-label">76-90% &middot; Tempo</span>
+        <span class="zone-adj" style="color:#facc15">&minus;10 min</span>
+      </div>
+      <div class="zone-row">
+        <span class="zone-num" style="color:#4ade80">Z4</span>
+        <div class="zone-bar" style="background:linear-gradient(90deg,#4ade80,#22c55e);width:55%"></div>
+        <span class="zone-label">91-105% &middot; Threshold</span>
+        <span class="zone-adj" style="color:#facc15">&minus;10 min</span>
+      </div>
+      <div class="zone-row">
+        <span class="zone-num" style="color:#facc15">Z5</span>
+        <div class="zone-bar" style="background:linear-gradient(90deg,#facc15,#eab308);width:70%"></div>
+        <span class="zone-label">106-120% &middot; VO2 Max</span>
+        <span class="zone-adj" style="color:#fb923c">&minus;15 min</span>
+      </div>
+      <div class="zone-row">
+        <span class="zone-num" style="color:#fb923c">Z6</span>
+        <div class="zone-bar" style="background:linear-gradient(90deg,#fb923c,#f97316);width:85%"></div>
+        <span class="zone-label">121-150% &middot; Anaerobic</span>
+        <span class="zone-adj" style="color:#fb923c">&minus;15 min</span>
+      </div>
+      <div class="zone-row">
+        <span class="zone-num" style="color:#f87171">Z7</span>
+        <div class="zone-bar" style="background:linear-gradient(90deg,#f87171,#ef4444);width:100%"></div>
+        <span class="zone-label">&gt;150% &middot; Neuromuscular</span>
+        <span class="zone-adj" style="color:#f87171">&minus;20 min</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Architecture -->
+<section id="architecture">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-label">Architecture</div>
+      <h2>Clean, <span>offline-first</span> design</h2>
+      <p class="section-desc">Built on the karoo-ext SDK with Room persistence and Kotlin coroutines.</p>
+    </div>
+    <div class="arch-tree reveal">
+<span class="cls">NutritionTimerExtension</span> <span class="cmt">// KarooExtension service</span>
+├── <span class="cls">NutritionCountdownDataType</span> <span class="cmt">// DataTypeImpl</span>
+│   ├── <span class="mtd">startStream()</span> → emits countdown seconds via Emitter
+│   └── <span class="mtd">startView()</span> → renders RemoteViews with urgency colors
+├── <span class="cls">TimerManager</span> <span class="cmt">// Core countdown logic</span>
+│   ├── Observes elapsed time + power via <span class="cls">KarooSystemService</span>
+│   ├── Computes power zones &amp; adjusts intervals dynamically
+│   └── Dispatches <span class="cls">InRideAlert</span> with vibration when nutrition is due
+└── <span class="cls">NutritionDatabase</span> <span class="cmt">// Room</span>
+    ├── <span class="cls">NutritionPlan</span> → <span class="cls">NutritionItem</span> <span class="sym">(1:many)</span>
+    └── <span class="cls">RideLog</span> <span class="sym">(consumption events as JSON)</span>
+    </div>
+    <div class="tech-pills reveal">
+      <span class="pill">Kotlin</span>
+      <span class="pill">Coroutines + Flow</span>
+      <span class="pill">karoo-ext 1.1.8</span>
+      <span class="pill">Room Database</span>
+      <span class="pill">kotlinx-serialization</span>
+      <span class="pill">Min SDK 23</span>
+      <span class="pill">Target SDK 34</span>
+      <span class="pill">RemoteViews</span>
+    </div>
+  </div>
+</section>
+
+<!-- Install -->
+<section id="install">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-label">Installation</div>
+      <h2>Up and running in <span>3 steps</span></h2>
+    </div>
+    <div class="install-steps">
+      <div class="install-step reveal">
+        <div class="step-num">1</div>
+        <div class="step-content">
+          <h3>Clone &amp; configure</h3>
+          <p>Clone the repo and add your GitHub Packages credentials for the karoo-ext SDK.</p>
+          <code>git clone https://github.com/maxrugen/karoo-nutrition.git</code>
+        </div>
+      </div>
+      <div class="install-step reveal">
+        <div class="step-num">2</div>
+        <div class="step-content">
+          <h3>Build the APK</h3>
+          <p>Run the Gradle build. Requires JDK 17 and Android SDK 34.</p>
+          <code>./gradlew assembleDebug</code>
+        </div>
+      </div>
+      <div class="install-step reveal">
+        <div class="step-num">3</div>
+        <div class="step-content">
+          <h3>Sideload to Karoo 3</h3>
+          <p>Enable Developer Mode, connect USB, and install via ADB.</p>
+          <code>adb install -r app/build/outputs/apk/debug/app-debug.apk</code>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer>
+  <div class="container">
+    Built for the long ride &mdash; <a href="https://github.com/maxrugen/karoo-nutrition">karoo-nutrition</a> &middot; MIT License
+  </div>
+</footer>
+
+<script>
+// ── Particle system ──
+(function(){
+  const c = document.getElementById('particles');
+  const ctx = c.getContext('2d');
+  let w, h, particles = [];
+  function resize(){ w = c.width = innerWidth; h = c.height = innerHeight; }
+  resize(); addEventListener('resize', resize);
+
+  class P {
+    constructor(){this.reset();}
+    reset(){
+      this.x = Math.random()*w; this.y = Math.random()*h;
+      this.vx = (Math.random()-0.5)*0.3; this.vy = (Math.random()-0.5)*0.3;
+      this.r = Math.random()*1.5+0.5; this.a = Math.random()*0.3+0.05;
+    }
+    update(){
+      this.x += this.vx; this.y += this.vy;
+      if(this.x<0||this.x>w||this.y<0||this.y>h) this.reset();
+    }
+    draw(){
+      ctx.beginPath(); ctx.arc(this.x,this.y,this.r,0,Math.PI*2);
+      ctx.fillStyle=`rgba(34,211,238,${this.a})`; ctx.fill();
+    }
+  }
+  for(let i=0;i<60;i++) particles.push(new P());
+  function loop(){
+    ctx.clearRect(0,0,w,h);
+    particles.forEach(p=>{p.update();p.draw();});
+    // Draw connections
+    for(let i=0;i<particles.length;i++){
+      for(let j=i+1;j<particles.length;j++){
+        const dx=particles[i].x-particles[j].x, dy=particles[i].y-particles[j].y;
+        const d=Math.sqrt(dx*dx+dy*dy);
+        if(d<150){
+          ctx.beginPath(); ctx.moveTo(particles[i].x,particles[i].y);
+          ctx.lineTo(particles[j].x,particles[j].y);
+          ctx.strokeStyle=`rgba(34,211,238,${0.03*(1-d/150)})`;
+          ctx.stroke();
+        }
+      }
+    }
+    requestAnimationFrame(loop);
+  }
+  loop();
+})();
+
+// ── Countdown demo ──
+(function(){
+  let total = 12*60+45;
+  const el = document.getElementById('demo-timer');
+  setInterval(()=>{
+    total--; if(total<0) total=20*60+30;
+    const m=Math.floor(total/60), s=total%60;
+    el.textContent = String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
+    if(total<120) el.style.background='linear-gradient(180deg,#f87171,#ef4444)';
+    else if(total<300) el.style.background='linear-gradient(180deg,#facc15,#eab308)';
+    else el.style.background='linear-gradient(180deg,#fff 30%,#22d3ee)';
+    el.style.webkitBackgroundClip='text'; el.style.backgroundClip='text';
+  },1000);
+})();
+
+// ── Scroll reveal ──
+const obs = new IntersectionObserver((entries)=>{
+  entries.forEach(e=>{ if(e.isIntersecting) e.target.classList.add('visible'); });
+},{threshold:0.1});
+document.querySelectorAll('.reveal').forEach(el=>obs.observe(el));
+</script>
+
+</body>
+</html>
